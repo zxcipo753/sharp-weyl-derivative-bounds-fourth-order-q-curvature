@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying preprint when using these computations."
+type: software
+title: "Sharp Weyl derivative bounds and compactness for the fourth-order constant Q-curvature equation"
+version: "1.0.0"
+date-released: "2026-12-30"
+authors:
+  - family-names: Wu
+    given-names: Peiwei
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+  - family-names: Peng
+    given-names: Qian
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+    email: "qianpeng@student.unimelb.edu.au"
+repository-code: "https://github.com/zxcipo753/sharp-weyl-derivative-bounds-fourth-order-q-curvature"
+license: CC-BY-4.0

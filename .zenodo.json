@@ -1,0 +1,20 @@
+{
+  "title": "Sharp Weyl derivative bounds and compactness for the fourth-order constant Q-curvature equation",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-30",
+  "version": "1.0.0",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    },
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    }
+  ],
+  "description": "On a smooth connected closed manifold with invertible Paneitz operator and positive Green function off the diagonal, we determine the sharp order of Weyl vanishing at limits of global maxima of blowing-up solutions of the fourth-order constant positive Q-curvature equation. The first possible nonzero order ℓ is 8 in dimension 25, 6 in dimensions 26–29, 4 in dimensions 30–51, and 2 in dimensions at least 52. At every global maximum of height m the b-th covariant derivative of the Weyl tensor is bounded by a metric-dependent constant times m raised to the power −2(ℓ−b)/(n−4) for 0 ≤ b < ℓ. Absence of a common zero through order ℓ−1 implies smooth compactness. In each dimension a single smooth sphere metric with positive scalar and Q-curvatures and no common zero through order ℓ admits a sequence attaining all the bounds simultaneously. Its conformal volumes approach the round volume from below and concentrate at one point. The proof compares a truncated spherical metric Hessian with the boundary flux at the first departure from a bubble. An axially independent homogeneous term preserves the first nonzero Weyl derivative in the examples."
+}
