@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the accompanying preprint when using these computations."
 type: software
 title: "Sharp Weyl derivative bounds and compactness for the fourth-order constant Q-curvature equation"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-30"
 authors:
   - family-names: Wu

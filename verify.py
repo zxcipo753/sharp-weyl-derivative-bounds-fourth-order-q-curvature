@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Exact arithmetic for the fourth-order constant Q-curvature equation.
 
-The input formulas are derived in Sections 3 and 6 of the accompanying
-paper.  The tests cover finite identities and signs.  The analytic proof
-and the degree bounds used in Section 6 are separate arguments.
+Proof certificate for the finite sign claims in Sections 3 and 6.
+The original direct moment enumeration and interpolation checks are
+retained as regressions. Geometry and analysis are proved in the paper.
 """
 
 from fractions import Fraction as F
@@ -160,6 +160,208 @@ def determinant(A):
     )
 
 
+# Integer polynomials, low coefficient first. No interpolation or sign sampling.
+class Poly(tuple):
+    def __new__(cls, data):
+        c = [data] if isinstance(data, int) else list(data)
+        require(c and all(isinstance(x, int) for x in c), "nonintegral polynomial")
+        while len(c) > 1 and not c[-1]:
+            c.pop()
+        return tuple.__new__(cls, c)
+
+    def __neg__(self):
+        return Poly(-x for x in self)
+
+    def __add__(self, other):
+        b = Poly(other)
+        c = list(self) + [0] * max(len(b) - len(self), 0)
+        for j, y in enumerate(b):
+            c[j] += y
+        return Poly(c)
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return self + (-Poly(other))
+
+    def __rsub__(self, other):
+        return (-self) + other
+
+    def __mul__(self, other):
+        b = Poly(other)
+        c = [0] * (len(self) + len(b) - 1)
+        for i, x in enumerate(self):
+            for j, y in enumerate(b):
+                c[i + j] += x * y
+        return Poly(c)
+
+    __rmul__ = __mul__
+
+    def at(self, x):
+        return sum(a * x**i for i, a in enumerate(self))
+
+
+def positive_coefficients(p, lo, hi):
+    """Coefficients after n=(lo+hi*x)/(1+x), or n=lo+x for an infinite end."""
+    m = len(p) - 1
+    # Clear the running denominator at each step of Horner's rule.
+    slope = 1 if hi is None else hi
+    den = Poly(1) if hi is None else Poly([1, 1])
+    result, power = Poly(p[-1]), Poly(1)
+    for a in reversed(p[:-1]):
+        power = power * den
+        result = result * Poly([lo, slope]) + a * power
+    require(len(result) == m + 1 and min(result) > 0, ("polynomial sign", lo, hi, p))
+    return len(result)
+
+
+def cleared(kind, k, size):
+    """Common positive multiple of the T, V or transverse Y dilation block."""
+    n = Poly([0, 1])
+    delta = int(kind == "Y")
+    first = k + int(kind == "V")
+    degrees = range(first, first + 2 * size, 2)
+    top = degrees[-1]
+    c = n - 2
+    eta = 0 if kind == "V" else k * (n + k - 2 - delta)
+    extra = k * (n + k - 2) - (n - 1) if kind == "V" else 0
+
+    def entry(d, e):
+        h = d + e
+        z = n + h - 4 - delta
+        u = eta - d * (c + d - delta)
+        v = eta - e * (c + e - delta)
+        r = prod(n + i - 4 - delta for i in range(4, h, 2))
+        r *= prod(n - i - 6 for i in range(h, 2 * top, 2))
+        square = (n - 4) * (n - 3) * (u * v + extra * d * e)
+        square += c * (n - 3) * z * (d * v + e * u) + c * c * d * e * z * (z + 2)
+        mixed = (n * n - 4) * c * c * z * (n - h - 4) * (eta + d * e)
+        return h * r * (8 * (n - 1) * square + mixed)
+
+    return [[entry(d, e) for e in degrees] for d in degrees]
+
+
+def compare_block(P, A, n):
+    """Compare with direct moments up to one positive factor for the whole block."""
+    ratio = P[0][0].at(n) / F(A[0][0])
+    require(ratio > 0 and len(A) == len(P), "positive common factor")
+    require([[p.at(n) for p in row] for row in P] == [[ratio * x for x in row] for row in A],
+            ("cleared matrix mismatch", n))
+
+
+def sign_certificate():
+    """Proof computations in Sections 3 and 6, complemented by terminal_certificate."""
+    pos, rem = [], {}
+    for kind, offset in (("T", 0), ("V", 1)):
+        for k in range(2, 6 - offset):
+            for size in range(2, 2 + (7 - k - offset) // 2):
+                last = k + offset + 2 * (size - 1)
+                hi = 51 if last <= 5 else 29
+                P = cleared(kind, k, size)
+                pos.append(positive_coefficients(determinant(P), 25, hi))
+                for n in range(25, hi + 1):
+                    compare_block(P, block(n, k, kind, last), n)
+    require(pos == [19, 32, 21, 35, 23, 25, 19, 32, 21, 23], "interval coverage")
+
+    for n in range(25, 30):
+        for offset, kind in enumerate("TVS"):
+            for k in range(2, degree(n) - offset):
+                for last in range(k + offset + 2, degree(n), 2):
+                    if kind != "S" and last <= 7:
+                        continue
+                    A = block(n, k, kind, last)
+                    previous = determinant([r[:-1] for r in A[:-1]])
+                    require(previous > 0 and A[-1][-1] > 0, "normalizing factor")
+                    value = 1000 * determinant(A) / (A[-1][-1] * previous)
+                    rem.setdefault((n, kind), []).append(value.numerator // value.denominator)
+    require(rem == {(25, "T"): [13, 129, 127, 213, 287, 384],
+                    (25, "V"): [103, 111, 197, 274, 372],
+                    (25, "S"): [151, 91, 198, 177, 257, 357],
+                    (26, "S"): [138, 180], (27, "S"): [126, 164],
+                    (28, "S"): [117, 151], (29, "S"): [108, 140]}, "remaining minors")
+    print(f"Section 3: {len(pos)} positive interval determinants ({sum(pos)} coefficients), "
+          "25 residual pivot ratios.")
+
+    for lo, hi, w in [(26, 29, [-125, 93, -19, 1]), (30, 51, [46, -32, 5]),
+                      (52, None, [-15, 8])]:
+        size = len(w)
+        P = cleared("Y", 2, size)
+        test = -sum(a * b * P[i][j] for i, a in enumerate(w) for j, b in enumerate(w))
+        count = positive_coefficients(test, lo, hi)
+        # Unsigned minors of the first size-1 rows, deleting each column in turn.
+        minors = [determinant([r[:j] + r[j + 1:] for r in P[:-1]]) for j in range(size)]
+        sizes = [positive_coefficients(p, lo, hi) for p in minors]
+        require((count, sizes) == {4: (14, [38]*4), 3: (12, [23]*3), 2: (10, [10]*2)}[size],
+                "transverse coefficient counts")
+        if lo == 52:
+            x = Poly([0, 1])
+            n = x + 52
+            q = Poly([1551315200, 5707803680, 501965968, 17403808, 292704, 2350, 7])
+            shifted = Poly(0)
+            for a in reversed(test):
+                shifted = shifted * n + a
+            require(shifted == 8 * (n - 4) * (n - 1) * (n + 1) * q, "degree-six factor")
+        for n in range(lo, (hi or 52) + 1):
+            compare_block(P, scale(n, [(j, 0) for j in range(size)]), n)
+        print(f"Section 6: n >= {lo}, upper end {hi or 'infinity'}, "
+              f"negative witness and unsigned minors: {count}, {sizes} positive coefficients.")
+
+    indices = [(i, 2 * (k - i)) for k in range(4) for i in range(k + 1)] + [(4, 0)]
+    last, v = eliminate(scale(25, indices))
+    V = dict(zip(indices, v))
+    T = {(0, j): 1 for j in (1, 3, 5, 7)}
+    require(-29438935021 < last < -29438935020, "exceptional pivot")
+    require(all(x * (-1)**(i + j // 2) > 0 for (i, j), x in V.items()), "even signs")
+    require(112 < shift_half(25, V) / last < 113, "exceptional even curvature")
+    require(2 < shift_half(25, T) / scale1(25, T) < 3, "exceptional odd curvature")
+    print("Section 6: dimension 25, Schur equations, signs and axial bounds.")
+
+
+def terminal_certificate():
+    """Last pivots in degree D and single deletions in the angular-two tensor block."""
+    stats = {}
+    for n in range(25, 52):
+        D = degree(n)
+        other, omitted, negative = stats.setdefault(D, ([], [], []))
+
+        def ratio(A):
+            # All but the last row and column are covered by positivity through D-1.
+            prev = [row[:-1] for row in A[:-1]]
+            value = determinant(A) / (A[-1][-1] * determinant(prev))
+            require(value == eliminate(A)[0] / A[-1][-1], "last pivot ratio")
+            return value
+
+        for offset, kind in enumerate("TVS"):
+            for k in range(2, D - 1 - offset):
+                if (k + offset) % 2 or (kind == "T" and k == 2):
+                    continue
+                other.append(ratio(block(n, k, kind, D)))
+
+        A = block(n, 2, "T", D)
+        negative.append(-ratio(A))
+        _, v = eliminate(A)
+        require(all(x * (-1)**j > 0 for j, x in enumerate(reversed(v))), "alternation")
+        for i in range(len(A) - 1):
+            omitted.append(ratio([r[:i] + r[i + 1:] for r in A[:i] + A[i + 1:]]))
+
+    summary = {D: [(len(values), (1000 * min(values)) // 1) for values in groups]
+               for D, groups in stats.items()}
+    require(summary == {10: [(9, 337), (4, 391), (1, 80)],
+                         8: [(24, 38), (12, 66), (4, 19)],
+                         6: [(66, 28), (44, 69), (22, 3)]}, "terminal signs")
+    print("Section 3: 99 other blocks, 60 deletions and 27 alternating negative directions.")
+
+    # Cross-check the analytic radial factorization, distinct from the Y block.
+    n = Poly([0, 1])
+    P = cleared("T", 2, 2)
+    eighth = Poly([-49152, 47104, 34048, -31744, 15616, -7200, 1200, -72, 1])
+    factor = -16 * n * n * (n - 12) * (n - 4) * (n - 4) * (n + 4)
+    factor *= (n * n - 4) * (n * n - 4)
+    require(determinant(P) == factor * eighth, "radial determinant")
+    positive_coefficients(eighth, 52, None)
+    positive_coefficients(P[0][1], 52, None)
+
+
 def compactness():
     """Section 3: three angular types, all admissible degrees through L."""
     count = pivots = 0
@@ -194,7 +396,7 @@ def rising(x, j):
 
 @lru_cache(None)
 def split_moment(n, k, i, j):
-    """Moment (22) with weight |H|^2 and full axial exponent j."""
+    """Moment (26) with weight |H|^2 and full axial exponent j."""
     require(min(k, i, j) >= 0 and 2 * k + 2 * i + j + 4 < n, "singular split moment")
     if j % 2:
         return F(0)
@@ -208,7 +410,7 @@ def split_moment(n, k, i, j):
 
 
 def ricci(n, i, j):
-    """Terms (Omega denominator power, transverse index, axial power, coefficient) in (21)."""
+    """Terms (Omega denominator power, transverse index, axial power, coefficient) in (25)."""
     return [
         (2, i - 1, j, -2 * i * (n + 1 + 2 * i)),
         (2, i, j - 2, -j * (j - 1)),
@@ -292,7 +494,7 @@ def profiles():
         if n in witness:
             require(witness[n] < last < witness[n] + 1, ("pivot bracket", n))
         require(all(v), ("missing even power", n))
-        # V and T give the even and odd families in (23), respectively.
+        # V and T give the even and odd families in (27), respectively.
         V = dict(zip(indices, v))
         T = {(0, r): 1 for r in range(1, D - 2, 2)}
 
@@ -323,7 +525,7 @@ def profiles():
 
 
 def tail():
-    # Section 6 bounds the cleared degrees by 33.
+    # Redundant interpolation check for the original two-column formula.
     coeff = [-31744, 40704, 19712, -27264, 17440, -7744, 1244, -73, 1]
     shifted = [
         sum(coeff[j] * comb(j, i) * 52 ** (j - i) for j in range(i, 9)) for i in range(9)
@@ -363,7 +565,9 @@ def tail():
 
 
 if __name__ == "__main__":
+    sign_certificate()
+    terminal_certificate()
     compactness()
     profiles()
     tail()
-    print("PASS (finite algebra only)")
+    print("PASS (exact sign certificate and algebraic cross-checks)")

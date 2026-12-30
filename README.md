@@ -1,8 +1,12 @@
 # Sharp Weyl derivative bounds and compactness for the fourth-order constant Q-curvature equation
 
-Peiwei Wu ([ORCID](https://orcid.org/0009-0008-3096-1669)) and Qian Peng ([ORCID](https://orcid.org/0009-0009-2486-2485)). Qian Peng is the corresponding author ([email](mailto:qianpeng@student.unimelb.edu.au)).
+Peiwei Wu and Qian Peng
 
-[Preprint](main.pdf) · [LaTeX source](main.tex) · [Exact arithmetic](verify.py) · [Repository](https://github.com/zxcipo753/sharp-weyl-derivative-bounds-fourth-order-q-curvature)
+Correspondence to Qian Peng at [qianpeng@student.unimelb.edu.au](mailto:qianpeng@student.unimelb.edu.au)
+
+[Current manuscript source](main.tex) · [Exact arithmetic](verify.py) · [Citation](CITATION.cff)
+
+First released December 30, 2026. The [first-release PDF](main.pdf) and release identifier 1.0.0 refer to the [archived version](https://doi.org/10.5281/zenodo.25768825). **The PDF predates the source revision.** It gives the original global-maximum theorem. Rebuild from `main.tex` and refresh the checksums before distributing the revision.
 
 ## Result
 
@@ -15,30 +19,32 @@ Let $P_g$ be invertible with strictly positive Green function off the diagonal o
 | 30–51 | 4 | $Z_3=\varnothing$ | $Z_4=\varnothing$ |
 | 52 and above | 2 | $Z_1=\varnothing$ | $Z_2=\varnothing$ |
 
-At every global maximum $x$ of height $m$ the bounds are
+For each fixed $0<\theta\le1$, put $m=\max u$ and $\lambda=m^{-2/(n-4)}$. Theorem 1.1 gives
 
 $$
-|\nabla^b W_g(x)|_g \le C_g m^{-2(\ell-b)/(n-4)},\qquad 0\le b<\ell .
+\sup_{\{u\ge\theta m\}}|\nabla^b W_g|_g\le C_{g,\theta}\lambda^{\ell-b},
+\qquad 0\le b<\ell .
 $$
 
-In each dimension one fixed smooth metric on the sphere realizes all the rates simultaneously. In these examples the order-$\ell$ derivative stays bounded away from zero at the maxima and the conformal volumes approach the round volume from below. The criterion leaves open whether any given metric with $Z_{\ell-1}\ne\varnothing$ admits blow-up.
+In each dimension a single smooth sphere metric with positive scalar and $Q$-curvatures has just one Weyl zero and realizes all the rates at unique nondegenerate global maxima. Its conformal volumes approach the round volume from below and concentrate at that zero.
 
-## Reproduction
+The source revision describes how points of comparable height approach the common zero set. When the order-$\ell$ derivative survives at their blow-up limit, all even rates are attained at comparable **critical points**, with strict sign constraints on the pairings of iterated Laplacians (Theorem 1.2). Proposition 5.2 controls the lower derivatives and the separation of distinct comparable critical points in terms of the last derivative. If $Z_{\ell-1}=Z_\ell$ and the metric is locally conformal to a real analytic metric near this set, Corollary 5.3 gives a power improvement. For a smooth metric the estimates improve to little-oh whenever the last derivative vanishes at the limiting point. Examples with any higher prescribed first nonzero order, including infinite order, rule out a common modulus for that improvement (Theorem 1.3).
 
-From this directory, run the following commands with Tectonic and Python 3.8 or newer. The Python program uses only the standard library and runs offline.
+## Checking the proof
+
+Run the verifier offline with Python 3.8 or newer. It uses only the standard library.
 
 ~~~sh
-tectonic main.tex
 OMP_NUM_THREADS=1 python3 -I -B verify.py
 ~~~
 
-The program exits with status zero on success. Its three computations correspond to Sections 3, 6 and 9 of the paper.
+The proof uses exact computer-assisted sign tests. Section 9 specifies the computations and their scope.
 
-- For dimensions 25 through 51 it evaluates 279 angular matrices, tests 420 positive elimination pivots and independently expands all 420 leading minors of the same matrices by cofactors. It also compares the mixed pairings and tests the applicable divergence identities.
-- For dimensions 25 through 52 it evaluates the split moments, the Schur equations, the even coefficients, scale stationarity, the energy sign and the two pure second derivatives. Recombining the two variables gives a check against the radial tensor block.
-- At the 41 integers from 52 through 92 it checks the first entry and determinant formulas for the two-column matrix. It tests the shifted polynomial coefficients. The degree bounds in Section 6 justify interpolation. The one-entry positivity argument for compactness from dimension 52 is analytic.
+- `sign_certificate` tests ten polynomial determinants over intervals (250 positive coefficients), 25 remaining pivot ratios, transverse negative directions and the exceptional eleven-column system in dimension 25.
+- `terminal_certificate` checks 99 other blocks, 60 deletions and 27 alternating directions at the first indefinite degree. The infinite dimension range also has explicit polynomial factorizations in Sections 3 and 6.
+- As cross-checks the program evaluates the original 279 angular matrices and 420 positive pivots and leading minors, checks the split and radial identities, and retains the 41-node check of the earlier transverse determinant.
 
-The moment formulas, the relation of the matrices to the metric Hessian, and the parity argument are proved in the paper. The program does not establish the analytic estimates, smooth gluing, existence of solutions or the passage to actual maxima.
+The paper derives the matrices and proves the geometric and analytic steps, including gluing and passage to actual maxima. The verifier exits with status zero on success.
 
 ## File integrity
 
@@ -48,4 +54,4 @@ Run the following on the distributed files before rebuilding. A fresh PDF build 
 shasum -a 256 -c SHA256SUMS.txt
 ~~~
 
-The manifest covers the manuscript source, compiled paper, verifier, this overview and the citation file. The preprint is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The manifest covers the manuscript source, first-release PDF, verifier, this overview and the citation file. The preprint is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
